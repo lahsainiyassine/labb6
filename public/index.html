@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAB 6 – Product API (Node.js + MySQL)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: #111c33;
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 0.2rem; }
+    .badge {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.15); color: var(--ok); border-color: rgba(34, 197, 94, 0.35); }
+    .badge.err { background: rgba(239, 68, 68, 0.15); color: var(--err); border-color: rgba(239, 68, 68, 0.35); }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .card.wide { grid-column: 1 / -1; }
+    h2 { margin: 0; font-size: 1.05rem; color: var(--accent); }
+    .links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .links a {
+      color: var(--text);
+      text-decoration: none;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+    .links a:hover { border-color: var(--accent); color: var(--accent); }
+    form { display: grid; gap: 0.6rem; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    label { font-size: 0.8rem; color: var(--muted); display: grid; gap: 0.25rem; }
+    input, select {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.45rem 0.6rem;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 6px;
+      padding: 0.5rem 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.danger {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 0.25rem 0.55rem;
+      font-size: 0.8rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    pre {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.85rem;
+      overflow-x: auto;
+      font-size: 0.84rem;
+      margin: 0;
+      max-height: 280px;
+    }
+    .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LAB 6 – Product API (Node.js + Express + MySQL)</h1>
+      <div class="subtitle">Architecture Routes – Controllers – Services – Repositories &amp; Transactions</div>
+    </div>
+    <div id="healthBadge" class="badge">Vérification MySQL…</div>
+  </header>
+
+  <main>
+    <section class="card wide">
+      <h2>Liens directs API REST</h2>
+      <div class="links">
+        <a href="/api/health" target="_blank">GET /api/health</a>
+        <a href="/api/products" target="_blank">GET /api/products</a>
+        <a href="/api/products/1" target="_blank">GET /api/products/1</a>
+        <a href="/api/products/search?sort=price&order=desc" target="_blank">GET /api/products/search?sort=price&amp;order=desc</a>
+        <a href="/api/categories" target="_blank">GET /api/categories</a>
+        <a href="/api/categories/1" target="_blank">GET /api/categories/1</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Créer un produit (POST /api/products)</h2>
+      <form id="createProductForm">
+        <label>Nom <input name="name" required minlength="3" placeholder="Casque audio" /></label>
+        <div class="row">
+          <label>Prix <input name="price" type="number" step="0.01" min="0.01" required placeholder="59.99" /></label>
+          <label>ID Catégorie <input name="category_id" type="number" min="1" placeholder="1 (optionnel)" /></label>
+        </div>
+        <button type="submit">Créer le produit</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Transaction : Produit + Catégorie (POST /api/products/with-category)</h2>
+      <form id="txProductForm">
+        <label>Nom du produit <input name="name" required minlength="3" placeholder="Clavier mécanique" /></label>
+        <div class="row">
+          <label>Prix <input name="price" type="number" step="0.01" min="0.01" required placeholder="89.90" /></label>
+          <label>Nom catégorie <input name="categoryName" required minlength="2" placeholder="Périphériques" /></label>
+        </div>
+        <button type="submit">Créer (Transaction MySQL)</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Recherche, filtrage, pagination et tri (GET /api/products/search)</h2>
+      <form id="searchForm">
+        <div class="row">
+          <label>Nom contient <input name="name" placeholder="Smart" /></label>
+          <label>ID Catégorie <input name="categoryId" type="number" min="1" placeholder="1" /></label>
+        </div>
+        <div class="row">
+          <label>Prix min <input name="minPrice" type="number" step="0.01" min="0" /></label>
+          <label>Prix max <input name="maxPrice" type="number" step="0.01" min="0" /></label>
+        </div>
+        <div class="row">
+          <label>Tri
+            <select name="sort">
+              <option value="name">name</option>
+              <option value="price">price</option>
+              <option value="id">id</option>
+              <option value="category_id">category_id</option>
+            </select>
+          </label>
+          <label>Ordre
+            <select name="order">
+              <option value="ASC">ASC</option>
+              <option value="DESC">DESC</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>Limit <input name="limit" type="number" min="1" max="100" value="10" /></label>
+          <label>Offset <input name="offset" type="number" min="0" value="0" /></label>
+        </div>
+        <div class="actions">
+          <button type="submit">Rechercher</button>
+          <button type="button" class="secondary" id="refreshAllBtn">Tout rafraîchir</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Créer une catégorie (POST /api/categories)</h2>
+      <form id="createCategoryForm">
+        <label>Nom de la catégorie <input name="name" required minlength="2" placeholder="Accessoires" /></label>
+        <button type="submit">Créer la catégorie</button>
+      </form>
+      <div style="margin-top:0.5rem;">
+        <table>
+          <thead><tr><th>ID</th><th>Nom</th><th>Action</th></tr></thead>
+          <tbody id="categoriesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card wide">
+      <h2>Produits en base (<span id="productsCount">0</span>)</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Nom</th><th>Prix</th><th>Catégorie ID</th><th>Actions</th></tr></thead>
+        <tbody id="productsBody"></tbody>
+      </table>
+    </section>
+
+    <section class="card wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+        <h2>Dernière réponse API</h2>
+        <span id="lastStatus" class="badge">Prêt</span>
+      </div>
+      <pre id="curlPreview">curl http://localhost:3000/api/products</pre>
+      <pre id="responsePreview">{}</pre>
+    </section>
+  </main>
+
+  <script>
+    const healthBadge = document.getElementById('healthBadge');
+    const lastStatus = document.getElementById('lastStatus');
+    const curlPreview = document.getElementById('curlPreview');
+    const responsePreview = document.getElementById('responsePreview');
+    const productsBody = document.getElementById('productsBody');
+    const categoriesBody = document.getElementById('categoriesBody');
+    const productsCount = document.getElementById('productsCount');
+
+    async function callApi(method, url, body) {
+      const options = { method, headers: {} };
+      let curl = `curl -X ${method} ${location.origin}${url}`;
+      if (body !== undefined) {
+        options.headers['Content-Type'] = 'application/json';
+        const json = JSON.stringify(body);
+        options.body = json;
+        curl += ` -H "Content-Type: application/json" -d '${json}'`;
+      }
+      curlPreview.textContent = curl;
+
+      const res = await fetch(url, options);
+      const text = await res.text();
+      let parsed = text;
+      try { parsed = text ? JSON.parse(text) : null; } catch {}
+
+      lastStatus.textContent = `HTTP ${res.status}`;
+      lastStatus.className = `badge ${res.ok ? 'ok' : 'err'}`;
+      responsePreview.textContent = parsed === null ? '(204 No Content)' : JSON.stringify(parsed, null, 2);
+      return { res, data: parsed };
+    }
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        if (res.ok) {
+          healthBadge.textContent = `MySQL OK (${data.database})`;
+          healthBadge.className = 'badge ok';
+        } else {
+          healthBadge.textContent = `Erreur DB: ${data.error}`;
+          healthBadge.className = 'badge err';
+        }
+      } catch (err) {
+        healthBadge.textContent = 'Serveur hors ligne';
+        healthBadge.className = 'badge err';
+      }
+    }
+
+    function renderProducts(rows) {
+      productsBody.textContent = '';
+      productsCount.textContent = String(rows.length);
+      for (const p of rows) {
+        const tr = document.createElement('tr');
+        for (const val of [p.id, p.name, `${Number(p.price).toFixed(2)} €`, p.category_id ?? '—']) {
+          const td = document.createElement('td');
+          td.textContent = String(val);
+          tr.appendChild(td);
+        }
+        const tdAct = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.className = 'danger';
+        delBtn.textContent = 'Supprimer';
+        delBtn.onclick = async () => {
+          await callApi('DELETE', `/api/products/${p.id}`);
+          await loadAll();
+        };
+        tdAct.appendChild(delBtn);
+        tr.appendChild(tdAct);
+        productsBody.appendChild(tr);
+      }
+    }
+
+    function renderCategories(rows) {
+      categoriesBody.textContent = '';
+      for (const c of rows) {
+        const tr = document.createElement('tr');
+        for (const val of [c.id, c.name]) {
+          const td = document.createElement('td');
+          td.textContent = String(val);
+          tr.appendChild(td);
+        }
+        const tdAct = document.createElement('td');
+        const delBtn = document.createElement('button');
+        delBtn.className = 'danger';
+        delBtn.textContent = 'Supprimer';
+        delBtn.onclick = async () => {
+          await callApi('DELETE', `/api/categories/${c.id}`);
+          await loadAll();
+        };
+        tdAct.appendChild(delBtn);
+        tr.appendChild(tdAct);
+        categoriesBody.appendChild(tr);
+      }
+    }
+
+    async function loadAll() {
+      const [prodRes, catRes] = await Promise.all([
+        fetch('/api/products').then((r) => r.json()),
+        fetch('/api/categories').then((r) => r.json()),
+      ]);
+      if (Array.isArray(prodRes)) renderProducts(prodRes);
+      if (Array.isArray(catRes)) renderCategories(catRes);
+    }
+
+    document.getElementById('createProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = { name: fd.get('name'), price: Number(fd.get('price')) };
+      const catId = fd.get('category_id');
+      if (catId) payload.category_id = Number(catId);
+      const { res } = await callApi('POST', '/api/products', payload);
+      if (res.ok) e.target.reset();
+      await loadAll();
+    });
+
+    document.getElementById('txProductForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        name: fd.get('name'),
+        price: Number(fd.get('price')),
+        categoryName: fd.get('categoryName'),
+      };
+      const { res } = await callApi('POST', '/api/products/with-category', payload);
+      if (res.ok) e.target.reset();
+      await loadAll();
+    });
+
+    document.getElementById('searchForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const params = new URLSearchParams();
+      for (const [k, v] of new FormData(e.target).entries()) {
+        if (String(v).trim() !== '') params.set(k, String(v).trim());
+      }
+      const { res, data } = await callApi('GET', `/api/products/search?${params.toString()}`);
+      if (res.ok && Array.isArray(data)) renderProducts(data);
+    });
+
+    document.getElementById('createCategoryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const { res } = await callApi('POST', '/api/categories', { name: fd.get('name') });
+      if (res.ok) e.target.reset();
+      await loadAll();
+    });
+
+    document.getElementById('refreshAllBtn').addEventListener('click', loadAll);
+
+    checkHealth();
+    loadAll();
+  </script>
+</body>
+</html>

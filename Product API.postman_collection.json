@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "Product API",
+    "_postman_id": "6f2f60f5-9a21-4d8e-b7f1-6c5d98a10006",
+    "description": "Collection Postman pour LAB 6 - Intégration MySQL et gestion asynchrone avec Node.js",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "Products - List All",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "Products - Get By ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/1"
+      }
+    },
+    {
+      "name": "Products - Search / Filter / Paginate / Sort",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/search?minPrice=10&maxPrice=800&sort=price&order=DESC&limit=10&offset=0"
+      }
+    },
+    {
+      "name": "Products - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Casque audio\",\n  \"price\": 59.99,\n  \"category_id\": 1\n}"
+        },
+        "url": "{{baseUrl}}/api/products"
+      }
+    },
+    {
+      "name": "Products - Create With Category (Transaction)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Clavier mécanique\",\n  \"price\": 89.90,\n  \"categoryName\": \"Périphériques\"\n}"
+        },
+        "url": "{{baseUrl}}/api/products/with-category"
+      }
+    },
+    {
+      "name": "Products - Update",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Casque audio Pro\",\n  \"price\": 79.99,\n  \"category_id\": 1\n}"
+        },
+        "url": "{{baseUrl}}/api/products/4"
+      }
+    },
+    {
+      "name": "Products - Delete",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/products/4"
+      }
+    },
+    {
+      "name": "Categories - List All",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categories"
+      }
+    },
+    {
+      "name": "Categories - Get By ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categories/1"
+      }
+    },
+    {
+      "name": "Categories - Create",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Accessoires\"\n}"
+        },
+        "url": "{{baseUrl}}/api/categories"
+      }
+    },
+    {
+      "name": "Categories - Update",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Accessoires Gaming\"\n}"
+        },
+        "url": "{{baseUrl}}/api/categories/4"
+      }
+    },
+    {
+      "name": "Categories - Delete",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/categories/4"
+      }
+    }
+  ]
+}
